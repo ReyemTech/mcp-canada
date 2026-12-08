@@ -14,6 +14,7 @@ from fastmcp.server.providers import FileSystemProvider
 from fastmcp.server.transforms.search import BM25SearchTransform
 
 from mcp_canada import __version__
+from mcp_canada.shared.tool_annotations import ToolAnnotationsTransform
 
 logger = logging.getLogger(__name__)
 
@@ -197,6 +198,9 @@ def main() -> None:
         search_tool_name="discover_tools",
         call_tool_name="call_tool",
     ))
+
+    # Include synthetic search/proxy tools as well as provider tools.
+    mcp.add_transform(ToolAnnotationsTransform())
 
     # Run the server
     if args.transport == "stdio":

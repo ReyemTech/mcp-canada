@@ -35,7 +35,7 @@ uv run ruff check src/ tests/
 
 **FastMCP 3.2.x** with FileSystemProvider auto-discovery. Drop a module folder into `src/mcp_canada/modules/` — it registers automatically.
 
-**BM25SearchTransform** hides all tools behind `discover_tools` + `call_tool`. Agents see 3 always-visible tools; the ~50 underlying tools are found via BM25 search.
+**BM25SearchTransform** hides all tools behind `discover_tools` + `call_tool`. Agents see 5 always-visible tools; underlying tools are found via BM25 search.
 
 **Lifespan** creates a shared `httpx.AsyncClient`. Supports stdio, SSE, and Streamable HTTP.
 
@@ -98,6 +98,12 @@ Every module in `src/mcp_canada/modules/{name}/`:
 **TDD: Red → Green → Refactor.** Write failing tests first. Bug fixes require a reproduction test.
 
 **Every `@tool` must:** use standalone `@tool` from `fastmcp.tools`, include `lang: Literal["en", "fr"]`, return `make_response()`/`make_error()`, have `Use for:` + `Keywords:` in docstring, use module prefix (`boc_`, `parl_`, etc.).
+
+**Every exposed tool must have four explicit boolean capability hints.** Reviewed
+name policies live in `shared/tool_annotations.py`; register new tools there, and
+keep `ToolAnnotationsTransform` after BM25 to cover its generated tools and search
+results. Unknown names fail closed. Classify actual accepted behavior: datastore
+SQL can mutate, and dispatchers can reach both local mutations and external APIs.
 
 **Every `@tool` must have catch-all error coverage** — enforced by `tests/test_tool_error_handling.py` in the default unit suite. Satisfy it with `@upstream_guard(<api_name>)` beneath `@tool` (preferred — it is additive, so any handlers inside the function still run first), a broad `except Exception`/`httpx.HTTPError`, or delegation to a module helper that has one. **Catching only `httpx.HTTPStatusError` is not enough:** it covers a 500 but not a timeout, a connect error or a malformed body, each of which escapes as a raw `ToolError`. Phase 20.2 found 108 of 271 tools in that state.
 

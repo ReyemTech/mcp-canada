@@ -2,6 +2,19 @@
 
 <!-- CHANGELOG -->
 
+## v0.13.1 (2026-12-08)
+
+### Bug Fixes
+
+- Declare explicit tool capability annotations
+  ([`3a77383`](https://github.com/ReyemTech/mcp-canada/commit/3a77383679fa15ff30788d7d5faec48ebd66ac3b))
+
+### Chores
+
+- Sync uv.lock after release
+  ([`18fa220`](https://github.com/ReyemTech/mcp-canada/commit/18fa220a1b517eae0ee3374566def498a1cc8869))
+
+
 ## v0.13.0 (2026-10-22)
 
 ### Bug Fixes

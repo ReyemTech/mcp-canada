@@ -164,3 +164,22 @@ def test_selective_module_loading():
         ]
         total_tools = sum(len(p._components) for p in filtered_providers)
         assert total_tools == 0, "Expected 0 tools when filtering to non-existent module"
+
+
+def test_main_annotates_after_creating_synthetic_search_tools():
+    """The final transform must cover the BM25-generated search/proxy tools."""
+    from fastmcp import FastMCP
+    from fastmcp.server.transforms.search import BM25SearchTransform
+    from mcp_canada import server
+    from mcp_canada.shared.tool_annotations import ToolAnnotationsTransform
+
+    app = FastMCP("registration-test")
+    with (
+        patch.object(server, "mcp", app),
+        patch.object(app, "run"),
+        patch("sys.argv", ["mcp-canada", "--modules", "datastore"]),
+    ):
+        server.main()
+    assert [type(transform) for transform in app.transforms] == [
+        BM25SearchTransform, ToolAnnotationsTransform,
+    ]

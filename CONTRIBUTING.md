@@ -67,6 +67,17 @@ the PR. Do not claim live verification when a request failed or was not attempte
 - Test both sides of boolean options, filter propagation, limit boundaries, and
   pagination offsets. Inspect the shared helper as well as the calling module.
 
+### Tool capability annotations
+
+Every exposed tool must explicitly serialize `readOnlyHint`, `destructiveHint`,
+`idempotentHint`, and `openWorldHint`. Add each new tool's reviewed name and
+capabilities to `shared/tool_annotations.py`; unknown names fail closed. Consider
+all accepted arguments and delegated calls, rather than relying on the tool name
+or HTTP method. Local datastore operations are closed-world; dispatchers inherit
+the possible effects of their targets. `ds_query` accepts state-changing SQL and
+must not be classified as read-only. Keep the annotation transform after BM25 so
+synthetic tools and discovery results receive the same metadata.
+
 ### Response and error conventions
 
 - Tools use standalone `@tool`, a module-prefixed name, a `lang: Literal["en", "fr"]`

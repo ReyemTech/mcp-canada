@@ -38,7 +38,7 @@ SAMPLE_QUERY_DATA = {
     "truncated": False,
 }
 
-SAMPLE_ORGS_DATA = {"organizations": [{"name": "Open Calgary", "dataset_count": 418}]}
+SAMPLE_ORGS_DATA = {"departments": [{"name": "Calgary Roads", "dataset_count": 1}], "publishers": [{"name": "Open Calgary", "dataset_count": 2}]}
 
 SAMPLE_CATS_DATA = {
     "categories": [
@@ -81,6 +81,14 @@ class TestCalgarySearchDatasetsTool:
 
             assert "error" in result
             assert result["error"]["code"] == "UPSTREAM_ERROR"
+
+    @pytest.mark.asyncio
+    async def test_negative_offset_returns_invalid_input(self) -> None:
+        from mcp_canada.modules.calgary.tools import calgary_search_datasets
+
+        result = await calgary_search_datasets(offset=-1, lang="en")
+
+        assert result["error"]["code"] == "INVALID_INPUT"
 
     @pytest.mark.asyncio
     async def test_lang_fr_passthrough(self) -> None:
@@ -172,7 +180,8 @@ class TestCalgaryListOrganizationsTool:
             result = await calgary_list_organizations(lang="en")
 
             assert "_meta" in result
-            assert result["data"]["organizations"][0]["name"] == "Open Calgary"
+            assert result["data"]["departments"][0]["name"] == "Calgary Roads"
+            assert result["data"]["publishers"][0]["name"] == "Open Calgary"
 
     @pytest.mark.asyncio
     async def test_error_path_returns_make_error(self) -> None:

@@ -2,7 +2,8 @@
 
 All tools use standalone @tool from fastmcp.tools (NEVER @mcp.tool).
 All tools include lang: Literal["en", "fr"] = "en" parameter.
-All tools return make_response() on success, make_error() on failure.
+All tools return make_response() on success; @upstream_guard turns failures
+into error envelopes (InvalidInput -> INVALID_INPUT).
 All tools use the "edmonton_" prefix.
 
 Discovery tools (this module's entire scope):
@@ -16,13 +17,16 @@ from typing import Literal
 
 from fastmcp.tools import tool
 
-from mcp_canada.shared.envelope import make_error, make_response
+from mcp_canada.shared.envelope import make_response, upstream_guard
 
 from . import client as _client
 from .constants import BASE_URL, CATALOG_URL
 
+_API_NAME = "edmonton-socrata"
+
 
 @tool
+@upstream_guard(_API_NAME)
 async def edmonton_search_datasets(
     query: str = "",
     limit: int = 10,
@@ -33,26 +37,26 @@ async def edmonton_search_datasets(
 
     Use for: searching Edmonton's open data portal; discovering datasets by keyword; browsing the Edmonton Socrata catalogue; finding municipal government data; paginating through dataset results.
     Keywords: edmonton open data catalogue search datasets socrata soda portal browse discover inventory find municipal government data alberta city
+
+    limit must be 1-1000 and offset 0 or more; other values return INVALID_INPUT.
     """
-    try:
-        data, cached = await _client.fetch_search_datasets(query=query, limit=limit, offset=offset)
-        return make_response(
-            {
-                "results": data.get("results", []),
-                "total": data.get("total", 0),
-                "offset": offset,
-                "limit": limit,
-            },
-            api_name="edmonton-socrata",
-            api_url=CATALOG_URL,
-            cached=cached,
-            lang=lang,
-        )
-    except Exception as exc:
-        return make_error("UPSTREAM_ERROR", str(exc), lang=lang)
+    data, cached = await _client.fetch_search_datasets(query=query, limit=limit, offset=offset)
+    return make_response(
+        {
+            "results": data.get("results", []),
+            "total": data.get("total", 0),
+            "offset": offset,
+            "limit": limit,
+        },
+        api_name=_API_NAME,
+        api_url=CATALOG_URL,
+        cached=cached,
+        lang=lang,
+    )
 
 
 @tool
+@upstream_guard(_API_NAME)
 async def edmonton_get_dataset_details(
     dataset_id: str,
     lang: Literal["en", "fr"] = "en",
@@ -62,20 +66,18 @@ async def edmonton_get_dataset_details(
     Use for: inspecting an Edmonton dataset schema; finding column names and types; getting attribution, license, and publication date for a specific dataset.
     Keywords: edmonton dataset details schema columns metadata views attribution license socrata dataset info fields inspect alberta city
     """
-    try:
-        data, cached = await _client.fetch_dataset_details(dataset_id=dataset_id)
-        return make_response(
-            data,
-            api_name="edmonton-socrata",
-            api_url=f"{BASE_URL}/api/views/{dataset_id}.json",
-            cached=cached,
-            lang=lang,
-        )
-    except Exception as exc:
-        return make_error("UPSTREAM_ERROR", str(exc), lang=lang)
+    data, cached = await _client.fetch_dataset_details(dataset_id=dataset_id)
+    return make_response(
+        data,
+        api_name=_API_NAME,
+        api_url=f"{BASE_URL}/api/views/{dataset_id}.json",
+        cached=cached,
+        lang=lang,
+    )
 
 
 @tool
+@upstream_guard(_API_NAME)
 async def edmonton_query_dataset(
     dataset_id: str,
     where: str | None = None,
@@ -93,34 +95,33 @@ async def edmonton_query_dataset(
     Use for: querying any Edmonton dataset with filters; running SoQL against Edmonton open data; getting specific rows from a municipal dataset; aggregating Edmonton data by field.
     Keywords: edmonton query dataset soql where select order limit offset filter socrata resource sql data rows fetch alberta city
 
-    Note: geometry (the_geom) is returned in rows when include_geometry=True or when
-    $select is not specified. Use $select to exclude the_geom when not needed.
+    Note: geometry values (the_geom and other GeoJSON columns) are dropped from rows
+    unless include_geometry=True, even when select names them. limit must be at
+    least 1 and offset 0 or more; other values return INVALID_INPUT.
     Example: dataset_id='24uj-dj8v', select="permit_date,job_description,status", limit=100
     """
-    try:
-        data, cached = await _client.fetch_query_dataset(
-            dataset_id=dataset_id,
-            where=where,
-            select=select,
-            order=order,
-            limit=limit,
-            offset=offset,
-            q=q,
-            group=group,
-            include_geometry=include_geometry,
-        )
-        return make_response(
-            data,
-            api_name="edmonton-socrata",
-            api_url=f"{BASE_URL}/resource/{dataset_id}.json",
-            cached=cached,
-            lang=lang,
-        )
-    except Exception as exc:
-        return make_error("UPSTREAM_ERROR", str(exc), lang=lang)
+    data, cached = await _client.fetch_query_dataset(
+        dataset_id=dataset_id,
+        where=where,
+        select=select,
+        order=order,
+        limit=limit,
+        offset=offset,
+        q=q,
+        group=group,
+        include_geometry=include_geometry,
+    )
+    return make_response(
+        data,
+        api_name=_API_NAME,
+        api_url=f"{BASE_URL}/resource/{dataset_id}.json",
+        cached=cached,
+        lang=lang,
+    )
 
 
 @tool
+@upstream_guard(_API_NAME)
 async def edmonton_list_organizations(
     lang: Literal["en", "fr"] = "en",
 ) -> dict:
@@ -128,21 +129,23 @@ async def edmonton_list_organizations(
 
     Use for: discovering which Edmonton departments publish open data; finding organization names for Edmonton's Socrata portal; browsing data publishers by dataset count.
     Keywords: edmonton organizations publishers departments attributions municipal agencies data owners socrata portal list browse alberta city
+
+    Returns two lists over every catalog dataset: departments (Department metadata,
+    which not every dataset or portal sets) and publishers (the attribution field).
+    datasets_counted vs catalog_total shows coverage.
     """
-    try:
-        data, cached = await _client.fetch_organizations()
-        return make_response(
-            data,
-            api_name="edmonton-socrata",
-            api_url=CATALOG_URL,
-            cached=cached,
-            lang=lang,
-        )
-    except Exception as exc:
-        return make_error("UPSTREAM_ERROR", str(exc), lang=lang)
+    data, cached = await _client.fetch_organizations()
+    return make_response(
+        data,
+        api_name=_API_NAME,
+        api_url=CATALOG_URL,
+        cached=cached,
+        lang=lang,
+    )
 
 
 @tool
+@upstream_guard(_API_NAME)
 async def edmonton_list_categories(
     lang: Literal["en", "fr"] = "en",
 ) -> dict:
@@ -151,18 +154,15 @@ async def edmonton_list_categories(
     Use for: discovering all topic categories in Edmonton's open data portal; finding categories like Urban Planning & Economy, City Administration, Transportation; browsing Edmonton dataset subjects.
     Keywords: edmonton categories topics domains classification urban planning transportation administration government socrata catalogue browse subjects alberta city
 
-    Note: aggregates classification.domain_category client-side from a wide catalog
-    page rather than relying on the categories= API parameter, which is unverified
+    Note: aggregates classification.domain_category client-side across every catalog
+    page (datasets_counted vs catalog_total shows coverage) rather than relying on the categories= API parameter, which is unverified
     on this portal and confirmed broken on the sibling Nova Scotia Socrata portal.
     """
-    try:
-        data, cached = await _client.fetch_categories()
-        return make_response(
-            data,
-            api_name="edmonton-socrata",
-            api_url=CATALOG_URL,
-            cached=cached,
-            lang=lang,
-        )
-    except Exception as exc:
-        return make_error("UPSTREAM_ERROR", str(exc), lang=lang)
+    data, cached = await _client.fetch_categories()
+    return make_response(
+        data,
+        api_name=_API_NAME,
+        api_url=CATALOG_URL,
+        cached=cached,
+        lang=lang,
+    )

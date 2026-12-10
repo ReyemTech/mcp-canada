@@ -42,6 +42,10 @@ CACHE_TTL_META: Final[int] = 86400     # 24h — dataset details, organizations,
 # ---------------------------------------------------------------------------
 DEFAULT_PAGE_SIZE: Final[int] = 1000
 
+# Catalog search pages: the largest search limit, and the page size used to
+# walk the whole catalog for organizations and categories.
+CATALOG_PAGE_SIZE: Final[int] = 1000
+
 # ---------------------------------------------------------------------------
 # Cache key prefix
 # ---------------------------------------------------------------------------

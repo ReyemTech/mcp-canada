@@ -55,9 +55,8 @@ async def edmonton_explore_open_data(
                 "**Étape 3 — Interroger les données :**\n"
                 "Appelez `edmonton_query_dataset` avec le même `id`, en utilisant "
                 "les noms de colonnes (`field_name`) de l'étape 2 dans "
-                "`select`/`where`/`order`. La géométrie (`the_geom`) est incluse "
-                "par défaut — utilisez `select` explicitement pour l'exclure si "
-                "elle n'est pas nécessaire.",
+                "`select`/`where`/`order`. La géométrie (`the_geom`) est retirée "
+                "par défaut — passez `include_geometry=True` pour la garder.",
                 role="assistant",
             ),
         ]
@@ -82,8 +81,8 @@ async def edmonton_explore_open_data(
             "**Step 3 — Query the data:**\n"
             "Call `edmonton_query_dataset` with the same `id`, using the "
             "`field_name` values from step 2 in `select`/`where`/`order`. Geometry "
-            "(`the_geom`) is included by default — pass an explicit `select` to "
-            "exclude it if not needed.",
+            "(`the_geom`) is dropped by default — pass `include_geometry=True` to "
+            "keep it.",
             role="assistant",
         ),
     ]

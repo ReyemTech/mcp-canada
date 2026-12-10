@@ -3674,6 +3674,52 @@ class TestCalgaryToolScenarios:
         if live:
             assert data["_meta"]["lang"] == "fr"
 
+    @pytest.mark.asyncio
+    @pytest.mark.timeout(60)
+    async def test_search_details_query_workflow(self, mcp_server):
+        """Search -> details -> query: a catalog ID has a schema whose field names query."""
+        search = await call_tool(mcp_server, "calgary_search_datasets", {
+            "query": "building permits",
+            "limit": 1,
+        })
+        live = assert_live_or_transient(search, "calgary_search_datasets", "calgary-socrata")
+        if live:
+            dataset_id = search["data"]["results"][0]["id"]
+            details = await call_tool(mcp_server, "calgary_get_dataset_details", {
+                "dataset_id": dataset_id,
+            })
+            details_live = assert_live_or_transient(
+                details, "calgary_get_dataset_details", "calgary-socrata"
+            )
+            if details_live:
+                columns = details["data"]["details"]["columns"]
+                assert columns, f"{dataset_id} has no columns in its views schema"
+                field = columns[0]["field_name"]
+                rows_out = await call_tool(mcp_server, "calgary_query_dataset", {
+                    "dataset_id": dataset_id,
+                    "select": field,
+                    "limit": 3,
+                })
+                query_live = assert_live_or_transient(
+                    rows_out, "calgary_query_dataset", "calgary-socrata"
+                )
+                if query_live:
+                    returned = rows_out["data"]["rows"]
+                    assert returned, f"No rows from {dataset_id} selecting {field}"
+                    assert all(set(r) <= {field} for r in returned), (
+                        f"Expected only {field!r} in rows, got {returned[:1]}"
+                    )
+
+    @pytest.mark.asyncio
+    @pytest.mark.timeout(30)
+    async def test_query_rejects_negative_offset(self, mcp_server):
+        """A negative offset is the caller's mistake: INVALID_INPUT, no upstream call."""
+        out = await call_tool(mcp_server, "calgary_query_dataset", {
+            "dataset_id": "abcd-1234",
+            "offset": -1,
+        })
+        assert out["error"]["code"] == "INVALID_INPUT", out
+
 
 # ─── Edmonton scenarios ───────────────────────────────────────────────────
 
@@ -3726,6 +3772,52 @@ class TestEdmontonToolScenarios:
         live = assert_live_or_transient(data, "edmonton_search_datasets", "edmonton-socrata")
         if live:
             assert data["_meta"]["lang"] == "fr"
+
+    @pytest.mark.asyncio
+    @pytest.mark.timeout(60)
+    async def test_search_details_query_workflow(self, mcp_server):
+        """Search -> details -> query: a catalog ID has a schema whose field names query."""
+        search = await call_tool(mcp_server, "edmonton_search_datasets", {
+            "query": "building permits",
+            "limit": 1,
+        })
+        live = assert_live_or_transient(search, "edmonton_search_datasets", "edmonton-socrata")
+        if live:
+            dataset_id = search["data"]["results"][0]["id"]
+            details = await call_tool(mcp_server, "edmonton_get_dataset_details", {
+                "dataset_id": dataset_id,
+            })
+            details_live = assert_live_or_transient(
+                details, "edmonton_get_dataset_details", "edmonton-socrata"
+            )
+            if details_live:
+                columns = details["data"]["details"]["columns"]
+                assert columns, f"{dataset_id} has no columns in its views schema"
+                field = columns[0]["field_name"]
+                rows_out = await call_tool(mcp_server, "edmonton_query_dataset", {
+                    "dataset_id": dataset_id,
+                    "select": field,
+                    "limit": 3,
+                })
+                query_live = assert_live_or_transient(
+                    rows_out, "edmonton_query_dataset", "edmonton-socrata"
+                )
+                if query_live:
+                    returned = rows_out["data"]["rows"]
+                    assert returned, f"No rows from {dataset_id} selecting {field}"
+                    assert all(set(r) <= {field} for r in returned), (
+                        f"Expected only {field!r} in rows, got {returned[:1]}"
+                    )
+
+    @pytest.mark.asyncio
+    @pytest.mark.timeout(30)
+    async def test_query_rejects_negative_offset(self, mcp_server):
+        """A negative offset is the caller's mistake: INVALID_INPUT, no upstream call."""
+        out = await call_tool(mcp_server, "edmonton_query_dataset", {
+            "dataset_id": "abcd-1234",
+            "offset": -1,
+        })
+        assert out["error"]["code"] == "INVALID_INPUT", out
 
 
 @pytest.mark.integration

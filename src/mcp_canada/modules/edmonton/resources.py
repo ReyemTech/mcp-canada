@@ -63,9 +63,9 @@ This module's `edmonton_query_dataset` tool exposes these as plain `select`, `wh
 `order`, `q`, `group`, `limit`, `offset` arguments — the `$` prefix is added internally
 before the request reaches Socrata.
 
-Geometry (`the_geom`) is returned when `include_geometry=True` or when `select` is
-omitted. Pass an explicit `select` naming only the fields you need to exclude it —
-large `MultiPolygon`/`Point` geometry payloads can bloat a response significantly.
+Geometry (`the_geom` and any other GeoJSON column) is dropped from rows unless
+`include_geometry=True`, even when `select` names it — large `MultiPolygon`/`Point`
+payloads can bloat a response significantly.
 
 ## FR — Guide rapide
 

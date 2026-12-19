@@ -489,6 +489,26 @@ def check_mode(module_infos: list[ModuleInfo]) -> int:
     expected_readme = update_readme_catalog(readme_content, module_infos)
 
     issues: list[str] = []
+    total = sum(len(module.tools) for module in module_infos)
+    if not re.search(rf"\*\*{total} tools,", readme_content):
+        issues.append(f"README.md headline must report {total} tools.")
+    if not re.search(rf"\| \*\*Total\*\* \| \| \*\*{total}\*\*", readme_content):
+        issues.append(f"README.md total must report {total} tools.")
+
+    for module in module_infos:
+        if module.module_name == "meta":
+            continue  # README includes two runtime-generated discovery tools.
+        slug = module.module_name.replace("_", "-")
+        row = next((line for line in readme_content.splitlines()
+                    if f"docs/modules/{slug}.md" in line
+                    or f"`{module.module_name}/`" in line), "")
+        if not re.search(rf"\| (?:Federal|Provincial|Municipal|Local) \| {len(module.tools)} \|", row):
+            issues.append(f"README.md module count is missing or stale: {module.module_name}.")
+
+    site_catalog = REPO_ROOT / "site/src/data/tool-catalog.json"
+    expected_json = json.dumps(module_infos, default=lambda value: value.__dict__, indent=2) + "\n"
+    if not site_catalog.exists() or site_catalog.read_text(encoding="utf-8") != expected_json:
+        issues.append("Website catalog is stale. Run `npm --prefix site run catalog`.")
 
     # Check TOOLS.md
     if TOOLS_MD.exists():

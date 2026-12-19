@@ -8,7 +8,7 @@ const report = (overrides = {}) => ({ verdict: 'ready', summary: 'The change fit
   strengths: ['The new fixture covers the boundary case.'], findings: [], suggestions: [],
   checklist: [{ label: 'Compatibility', status: 'passed', evidence: 'Existing call signatures are preserved.' }],
   limitations: ['Live API not checked.'], ...overrides });
-const jobs = () => ['3.12', '3.13', '3.14'].map(version => ({
+const jobs = () => ['3.12', '3.13', '3.14', '3.15'].map(version => ({
   name: `Test (Python ${version})`, conclusion: 'success', html_url: 'job', steps: [],
 }));
 const pr = { number: 9, user: { login: 'contributor' }, requested_reviewers: [], state: 'open', draft: false, head: { sha, ref: 'feature', repo: { full_name: 'ReyemTech/mcp-canada' } },
@@ -219,10 +219,10 @@ test('suggestions and checklist content cannot inject HTML or user mentions', ()
   ] }), 'ReyemTech/mcp-canada', sha, ['src/client.py'], passingCI));
 });
 
-test('CI must contain all three successful matrix jobs for the current head', () => {
+test('CI must contain all four successful matrix jobs for the current head', () => {
   const run = { head_sha: sha, status: 'completed', conclusion: 'success', html_url: 'run' };
   assert.equal(feedback.ciStatus(run, jobs(), sha).state, 'passed');
-  assert.notEqual(feedback.ciStatus(run, jobs().slice(0, 2), sha).state, 'passed');
+  assert.notEqual(feedback.ciStatus(run, jobs().filter(job => job.name !== 'Test (Python 3.15)'), sha).state, 'passed');
   assert.notEqual(feedback.ciStatus(run, jobs().map(job => ({ ...job, conclusion: 'skipped' })), sha).state, 'passed');
   assert.notEqual(feedback.ciStatus(run, jobs(), 'b'.repeat(40)).state, 'passed');
   assert.equal(feedback.ciStatus({ ...run, status: 'in_progress', conclusion: null }, jobs(), sha).state, 'pending');

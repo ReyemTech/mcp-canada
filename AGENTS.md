@@ -21,3 +21,5 @@ attribution, generated-by footers, session links, or AI co-author trailers.
 Focus on actionable correctness issues introduced by a PR, including P2 defects.
 Leave mechanical lint, typing, test execution, and catalog freshness checks to CI.
 State what was not verified; the maintainer retains the merge decision.
+
+Keep README tool counts and module documentation aligned with source changes. The website tool atlas is generated from source; regenerate it with `npm --prefix site run catalog` and run `uv run python scripts/generate_catalog.py --check`.

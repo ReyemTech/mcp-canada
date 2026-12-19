@@ -177,3 +177,13 @@ expired approval is not evidence that the code failed tests.
 Actions used in privileged feedback jobs are pinned to commit SHAs. Update them
 deliberately, inspect changed inputs, run helper tests, and validate workflow YAML.
 Do not switch these jobs to a fork checkout or execute contributor-provided scripts.
+
+## Repository description
+
+The Update repository description workflow counts the production tool catalog on
+changes to main. To enable it, create a fine-grained personal access token owned
+by a repository administrator, scoped to this repository with **Administration: read
+and write**, and save it as the Actions repository secret `REPOSITORY_ADMIN_TOKEN`.
+The default `GITHUB_TOKEN` cannot update repository settings. After setup, run
+Actions → Update repository description → Run workflow on `main` to initialize it.
+A missing or unauthorized token fails the workflow.

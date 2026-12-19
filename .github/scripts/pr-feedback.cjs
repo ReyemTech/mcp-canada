@@ -20,7 +20,7 @@ function isCurrent(pr, sha, repository, allowDraft = false, base) {
     && (!base || (pr.base.sha === base.sha && pr.base.ref === base.ref));
 }
 
-const REQUIRED_JOBS = ['3.12', '3.13', '3.14'].map(version => `Test (Python ${version})`);
+const REQUIRED_JOBS = ['3.12', '3.13', '3.14', '3.15'].map(version => `Test (Python ${version})`);
 
 function ciStatus(run, jobs, sha) {
   if (!run || run.head_sha !== sha) return { state: 'unavailable' };
@@ -137,7 +137,7 @@ function renderReview(report, repository, sha, files, ci = { state: 'unavailable
   if (ready && validLogin(routing.maintainer)) lines.push('', `@${routing.maintainer} merge recommended — please review and decide whether to merge.`);
   if (routing.base) lines.push('', baseMarker(routing.base), `Reviewed against: \`${text(routing.base.ref)}@${routing.base.sha.slice(0, 7)}\`. Recommendation applies to this head/base pair.`);
   lines.push('', text(report.summary));
-  const ciLabels = { passed: 'All three CI jobs passed for this revision.', failed: 'CI failed or required jobs did not pass.',
+  const ciLabels = { passed: 'All four CI jobs passed for this revision.', failed: 'CI failed or required jobs did not pass.',
     pending: 'CI is still running for this revision.', unavailable: 'Passing CI could not be verified for this revision.' };
   lines.push('', `**CI:** ${ciLabels[ci.state] || ciLabels.unavailable}${ci.url ? ` [View CI](${ci.url})` : ''}`);
   if (ready) lines.push('', 'No blocking findings. Merge recommended; optional suggestions can follow separately.');

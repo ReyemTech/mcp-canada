@@ -9,7 +9,7 @@ still identify the dependencies used; this is not a mechanism for hiding provena
 The review comment opens with one of three recommendations:
 
 - **Merge recommended:** no blocking findings, sufficient review evidence, and all
-  three required CI jobs passed for the exact reviewed revision.
+  four required CI jobs passed for the exact reviewed revision.
 - **Changes requested:** blocking code findings or CI failures need a new revision.
 - **Manual review required:** the assessment or current CI could not be verified,
   CI is still running, or significant correctness questions remain unresolved.
@@ -73,9 +73,9 @@ snapshot require fresh checks before a merge recommendation can be given.
 6. Push an update to an open test PR. Verify both comments appear, make a revision
    that fixes a finding, and verify the comments update instead of multiplying.
 
-Optional hard enforcement: use a GitHub ruleset to require the three CI matrix jobs
+Optional hard enforcement: use a GitHub ruleset to require the four CI matrix jobs
 and maintainer approval. Automated findings remain advisory; the workflow never
-merges, changes contributor branches, or submits approval/request-changes reviews.
+merges, changes contributor branches, or submits approval reviews. Validated blocking code findings submit a formal request-changes review. CI failures alone remain in the feedback comment.
 
 ## AWS deployment
 
@@ -117,7 +117,7 @@ Billing and can take time to appear; project separation is not a spending cap.
 | `PR Feedback / Publish review` | Validated JSON report plus current CI status | Read content/actions; write PR comments; no provider secret |
 
 CI runs once per pull-request event, not on branch pushes separately. A push to an
-open PR triggers its `synchronize` event and runs the three Python versions once.
+open PR triggers its `synchronize` event and runs the four Python versions once.
 Manual CI dispatch remains available for branches without an open PR.
 
 Feedback is triggered by a completed **CI** run for a pull request. The workflow
@@ -177,3 +177,21 @@ expired approval is not evidence that the code failed tests.
 Actions used in privileged feedback jobs are pinned to commit SHAs. Update them
 deliberately, inspect changed inputs, run helper tests, and validate workflow YAML.
 Do not switch these jobs to a fork checkout or execute contributor-provided scripts.
+
+## Repository description
+
+The Update repository description workflow counts the production tool catalog on
+changes to main. To enable it, create a fine-grained personal access token owned
+by a repository administrator, scoped to this repository with **Administration: read
+and write**, and save it as the Actions repository secret `REPOSITORY_ADMIN_TOKEN`.
+The default `GITHUB_TOKEN` cannot update repository settings. After setup, run
+Actions → Update repository description → Run workflow on `main` to initialize it.
+A missing or unauthorized token fails the workflow.
+
+Formal requests use the GitHub Actions bot and require pull request write permission.
+On a validated clean revision with passing CI, the publisher dismisses its own marked
+requests; it never dismisses human reviews. GitHub can reject submission or dismissal
+(for example, self-review restrictions or repository policy). The comment reports failures
+and requires a maintainer to handle any obsolete request manually. Drafts defer formal
+reviews. A revision can arrive during an API call, so verify the review's commit and base
+before acting on it.

@@ -7,7 +7,7 @@ For a new data source, open an issue first if the intended scope is unclear.
 ## Set up and verify
 
 Use Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). CI checks Python
-3.12, 3.13, and 3.14. Fork the repository and create a branch from current `main`.
+3.12, 3.13, 3.14, and 3.15. Fork the repository and create a branch from current `main`.
 
 ```bash
 uv sync --locked --dev

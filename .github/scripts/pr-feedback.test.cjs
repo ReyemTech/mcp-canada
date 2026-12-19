@@ -8,7 +8,7 @@ const report = (overrides = {}) => ({ verdict: 'ready', summary: 'The change fit
   strengths: ['The new fixture covers the boundary case.'], findings: [], suggestions: [],
   checklist: [{ label: 'Compatibility', status: 'passed', evidence: 'Existing call signatures are preserved.' }],
   limitations: ['Live API not checked.'], ...overrides });
-const jobs = () => ['3.12', '3.13', '3.14'].map(version => ({
+const jobs = () => ['3.12', '3.13', '3.14', '3.15'].map(version => ({
   name: `Test (Python ${version})`, conclusion: 'success', html_url: 'job', steps: [],
 }));
 const pr = { number: 9, user: { login: 'contributor' }, requested_reviewers: [], state: 'open', draft: false, head: { sha, ref: 'feature', repo: { full_name: 'ReyemTech/mcp-canada' } },
@@ -219,10 +219,10 @@ test('suggestions and checklist content cannot inject HTML or user mentions', ()
   ] }), 'ReyemTech/mcp-canada', sha, ['src/client.py'], passingCI));
 });
 
-test('CI must contain all three successful matrix jobs for the current head', () => {
+test('CI must contain all four successful matrix jobs for the current head', () => {
   const run = { head_sha: sha, status: 'completed', conclusion: 'success', html_url: 'run' };
   assert.equal(feedback.ciStatus(run, jobs(), sha).state, 'passed');
-  assert.notEqual(feedback.ciStatus(run, jobs().slice(0, 2), sha).state, 'passed');
+  assert.notEqual(feedback.ciStatus(run, jobs().filter(job => job.name !== 'Test (Python 3.15)'), sha).state, 'passed');
   assert.notEqual(feedback.ciStatus(run, jobs().map(job => ({ ...job, conclusion: 'skipped' })), sha).state, 'passed');
   assert.notEqual(feedback.ciStatus(run, jobs(), 'b'.repeat(40)).state, 'passed');
   assert.equal(feedback.ciStatus({ ...run, status: 'in_progress', conclusion: null }, jobs(), sha).state, 'pending');
@@ -544,5 +544,81 @@ test('unavailable, oversized, empty and nontext source files require manual revi
     await publishReport(fixture, locatedReport(1, 'suggestions'));
     assert.match(fixture.store.comments[0].body, /Manual review required/);
     assert.doesNotMatch(fixture.store.comments[0].body, /Merge recommended|@mariomeyer/);
+  }
+});
+
+test('formal reviews are deduplicated and submission failures remain advisory', async () => {
+  for (const mode of ['create', 'duplicate', 'failure', 'stale', 'draft']) {
+    const fixture = apiFixture({ pull: mode === 'draft' ? { ...pr, draft: true } : pr });
+    fixture.context.eventName = 'workflow_dispatch';
+    let created = 0;
+    fixture.github.rest.pulls.listReviews = async () => mode === 'duplicate' ? [{ user: { login: 'github-actions[bot]' },
+      state: 'CHANGES_REQUESTED', commit_id: sha, body: `<!-- pr-feedback-formal-review -->\n<!-- reviewed-base: ${pr.base.sha}:main -->` }] : [];
+    fixture.github.rest.pulls.createReview = async args => { created++; assert.equal(args.event, 'REQUEST_CHANGES'); if (mode === 'failure') throw Error('forbidden'); };
+    const blocking = report({ findings: [{ priority: 'P2', title: 'Fix paging', body: 'Read all pages.', path: 'src/client.py', line: 1 }] });
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha: mode === 'stale' ? 'b'.repeat(40) : sha,
+      raw: JSON.stringify(blocking), base: { sha: pr.base.sha, ref: 'main' } });
+    assert.equal(created, ['create', 'failure'].includes(mode) ? 1 : 0);
+    if (mode === 'failure') assert.match(fixture.store.comments[0].body, /Manual intervention required/);
+  }
+});
+
+test('clean validated reviews dismiss only marked bot requests and report failures', async () => {
+  for (const fail of [false, true]) {
+    const fixture = apiFixture();
+    fixture.github.rest.actions.listWorkflowRuns = async () => [{ id: 21, head_sha: sha, head_branch: pr.head.ref,
+      head_repository: pr.head.repo, display_title: `CI PR#9 BASE:${pr.base.sha} REF:main`,
+      pull_requests: [{ number: 9, base: { ref: 'main', sha: pr.base.sha } }], status: 'completed', conclusion: 'success' }];
+    fixture.github.rest.actions.listJobsForWorkflowRun = async () => jobs();
+    fixture.github.rest.pulls.listReviews = async () => [
+      { id: 1, user: { login: 'github-actions[bot]' }, state: 'CHANGES_REQUESTED', body: '<!-- pr-feedback-formal-review -->' },
+      { id: 2, user: { login: 'human' }, state: 'CHANGES_REQUESTED', body: '<!-- pr-feedback-formal-review -->' }];
+    const dismissed = [];
+    fixture.github.rest.pulls.dismissReview = async ({ review_id }) => { dismissed.push(review_id); if (fail) throw Error('forbidden'); };
+    fixture.github.rest.pulls.requestReviewers = async () => {};
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha, raw: JSON.stringify(report()),
+      maintainer: 'mariomeyer', base: { sha: pr.base.sha, ref: 'main' } });
+    assert.deepEqual(dismissed, [1]);
+    if (fail) { assert.match(fixture.store.comments[0].body, /Manual intervention required/); assert.doesNotMatch(fixture.store.comments[0].body, /Merge recommended/i); }
+  }
+});
+
+test('CI failures and unverified assessments never create or dismiss formal reviews', async () => {
+  for (const mode of ['failed-ci', 'pending-ci', 'malformed']) {
+    const fixture = apiFixture();
+    let writes = 0;
+    fixture.github.rest.pulls.listReviews = async () => [{ id: 1, user: { login: 'github-actions[bot]' },
+      state: 'CHANGES_REQUESTED', body: '<!-- pr-feedback-formal-review -->' }];
+    fixture.github.rest.pulls.createReview = async () => { writes++; };
+    fixture.github.rest.pulls.dismissReview = async () => { writes++; };
+    fixture.github.rest.actions.listWorkflowRuns = async () => [{ id: 21, head_sha: sha, head_branch: pr.head.ref,
+      head_repository: pr.head.repo, display_title: `CI PR#9 BASE:${pr.base.sha} REF:main`,
+      pull_requests: [{ number: 9, base: { ref: 'main', sha: pr.base.sha } }],
+      status: mode === 'pending-ci' ? 'in_progress' : 'completed', conclusion: 'failure' }];
+    fixture.github.rest.actions.listJobsForWorkflowRun = async () => jobs();
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha,
+      raw: mode === 'malformed' ? '{' : JSON.stringify(report()), maintainer: 'mariomeyer',
+      base: { sha: pr.base.sha, ref: 'main' } });
+    assert.equal(writes, 0, mode);
+  }
+});
+
+test('superseded runs neither create nor dismiss formal reviews', async () => {
+  for (const blocking of [false, true]) {
+    const fixture = apiFixture({ comments: [{ id: 1, user: { login: 'github-actions[bot]' },
+      body: '<!-- pr-review -->\n<!-- feedback-run: 200 -->\nNewer review' }] });
+    let writes = 0;
+    fixture.github.rest.pulls.listReviews = async () => [];
+    fixture.github.rest.pulls.createReview = async () => { writes++; };
+    fixture.github.rest.pulls.dismissReview = async () => { writes++; };
+    fixture.github.rest.actions.listWorkflowRuns = async () => [{ id: 21, head_sha: sha, head_branch: pr.head.ref,
+      head_repository: pr.head.repo, display_title: `CI PR#9 BASE:${pr.base.sha} REF:main`,
+      pull_requests: [{ number: 9, base: { ref: 'main', sha: pr.base.sha } }], status: 'completed', conclusion: 'success' }];
+    fixture.github.rest.actions.listJobsForWorkflowRun = async () => jobs();
+    const findings = blocking ? [{ priority: 'P2', title: 'Fix paging', body: 'Read all pages.', path: 'src/client.py', line: 1 }] : [];
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha,
+      raw: JSON.stringify(report({ findings })), maintainer: 'mariomeyer', base: { sha: pr.base.sha, ref: 'main' } });
+    assert.equal(writes, 0);
+    assert.match(fixture.store.comments[0].body, /Newer review/);
   }
 });

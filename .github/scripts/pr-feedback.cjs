@@ -310,6 +310,7 @@ async function publish({ github, context, core }, { number, sha, raw, reason, ma
   let body = renderUnavailable(reason || 'failed', sha, url);
   let decision;
   let renderDraft;
+  let hasFindings = false;
   if (raw && !reason) {
     try {
       const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number, per_page: 100 });
@@ -328,6 +329,7 @@ async function publish({ github, context, core }, { number, sha, raw, reason, ma
       body = rendered;
       renderDraft = () => render(true);
       decision = reviewDecision(report, ci, pr.draft);
+      hasFindings = report.findings.length > 0;
       if (decision === 'ready' && !validLogin(maintainer)) {
         body = renderUnavailable('not_configured', sha, url);
         decision = undefined;
@@ -339,6 +341,39 @@ async function publish({ github, context, core }, { number, sha, raw, reason, ma
   // Discard results if a new commit arrived while rendering.
   const current = (await github.rest.pulls.get({ ...context.repo, pull_number: pr.number })).data;
   if (!isCurrent(current, sha, repository, context.eventName === 'workflow_dispatch', base)) return;
+  // The comment lock also protects review creation and dismissal from older runs.
+  const existingReviewComment = await findBotComment(github, context.repo, pr.number, '<!-- pr-review -->');
+  if (superseded(existingReviewComment, context.runId)) return;
+  if (base && !current.draft && (hasFindings || decision === 'ready')) {
+    const marker = '<!-- pr-feedback-formal-review -->';
+    try {
+      const reviews = await github.paginate(github.rest.pulls.listReviews,
+        { ...context.repo, pull_number: pr.number, per_page: 100 });
+      const ours = reviews.filter(review => review.user?.login === 'github-actions[bot]'
+        && review.body?.includes(marker) && review.state === 'CHANGES_REQUESTED');
+      const latest = (await github.rest.pulls.get({ ...context.repo, pull_number: pr.number })).data;
+      if (!isCurrent(latest, sha, repository, context.eventName === 'workflow_dispatch', base) || latest.draft) return;
+      if (hasFindings && !ours.some(review => review.commit_id === sha && review.body.includes(baseMarker(base)))) {
+        await github.rest.pulls.createReview({ ...context.repo, pull_number: pr.number, commit_id: sha,
+          event: 'REQUEST_CHANGES', body: `${marker}\n${baseMarker(base)}\nBlocking findings are detailed in the PR Review comment.` });
+      } else if (!hasFindings && decision === 'ready') {
+        for (const review of ours) {
+          await github.rest.pulls.dismissReview({ ...context.repo, pull_number: pr.number, review_id: review.id,
+            message: 'The latest validated review has no blocking findings.' });
+        }
+      }
+    } catch (error) {
+      core.warning(`Formal review update failed: ${error.message}`);
+      body += '\n\n**Manual intervention required:** GitHub could not update the formal change request. Check permissions, self-review restrictions, and dismiss any obsolete request manually.';
+      if (decision === 'ready') {
+        body = body.replace('🟢 Merge recommended', '🟠 Manual review required')
+          .replace(/merge recommended/gi, 'manual review required');
+        decision = 'needs_human_review';
+      }
+    }
+    const afterReview = (await github.rest.pulls.get({ ...context.repo, pull_number: pr.number })).data;
+    if (!isCurrent(afterReview, sha, repository, context.eventName === 'workflow_dispatch', base)) return;
+  }
   if (current.draft && decision === 'ready') {
     body = renderDraft();
     decision = 'needs_human_review';

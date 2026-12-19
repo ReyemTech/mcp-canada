@@ -546,3 +546,79 @@ test('unavailable, oversized, empty and nontext source files require manual revi
     assert.doesNotMatch(fixture.store.comments[0].body, /Merge recommended|@mariomeyer/);
   }
 });
+
+test('formal reviews are deduplicated and submission failures remain advisory', async () => {
+  for (const mode of ['create', 'duplicate', 'failure', 'stale', 'draft']) {
+    const fixture = apiFixture({ pull: mode === 'draft' ? { ...pr, draft: true } : pr });
+    fixture.context.eventName = 'workflow_dispatch';
+    let created = 0;
+    fixture.github.rest.pulls.listReviews = async () => mode === 'duplicate' ? [{ user: { login: 'github-actions[bot]' },
+      state: 'CHANGES_REQUESTED', commit_id: sha, body: `<!-- pr-feedback-formal-review -->\n<!-- reviewed-base: ${pr.base.sha}:main -->` }] : [];
+    fixture.github.rest.pulls.createReview = async args => { created++; assert.equal(args.event, 'REQUEST_CHANGES'); if (mode === 'failure') throw Error('forbidden'); };
+    const blocking = report({ findings: [{ priority: 'P2', title: 'Fix paging', body: 'Read all pages.', path: 'src/client.py', line: 1 }] });
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha: mode === 'stale' ? 'b'.repeat(40) : sha,
+      raw: JSON.stringify(blocking), base: { sha: pr.base.sha, ref: 'main' } });
+    assert.equal(created, ['create', 'failure'].includes(mode) ? 1 : 0);
+    if (mode === 'failure') assert.match(fixture.store.comments[0].body, /Manual intervention required/);
+  }
+});
+
+test('clean validated reviews dismiss only marked bot requests and report failures', async () => {
+  for (const fail of [false, true]) {
+    const fixture = apiFixture();
+    fixture.github.rest.actions.listWorkflowRuns = async () => [{ id: 21, head_sha: sha, head_branch: pr.head.ref,
+      head_repository: pr.head.repo, display_title: `CI PR#9 BASE:${pr.base.sha} REF:main`,
+      pull_requests: [{ number: 9, base: { ref: 'main', sha: pr.base.sha } }], status: 'completed', conclusion: 'success' }];
+    fixture.github.rest.actions.listJobsForWorkflowRun = async () => jobs();
+    fixture.github.rest.pulls.listReviews = async () => [
+      { id: 1, user: { login: 'github-actions[bot]' }, state: 'CHANGES_REQUESTED', body: '<!-- pr-feedback-formal-review -->' },
+      { id: 2, user: { login: 'human' }, state: 'CHANGES_REQUESTED', body: '<!-- pr-feedback-formal-review -->' }];
+    const dismissed = [];
+    fixture.github.rest.pulls.dismissReview = async ({ review_id }) => { dismissed.push(review_id); if (fail) throw Error('forbidden'); };
+    fixture.github.rest.pulls.requestReviewers = async () => {};
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha, raw: JSON.stringify(report()),
+      maintainer: 'mariomeyer', base: { sha: pr.base.sha, ref: 'main' } });
+    assert.deepEqual(dismissed, [1]);
+    if (fail) { assert.match(fixture.store.comments[0].body, /Manual intervention required/); assert.doesNotMatch(fixture.store.comments[0].body, /Merge recommended/i); }
+  }
+});
+
+test('CI failures and unverified assessments never create or dismiss formal reviews', async () => {
+  for (const mode of ['failed-ci', 'pending-ci', 'malformed']) {
+    const fixture = apiFixture();
+    let writes = 0;
+    fixture.github.rest.pulls.listReviews = async () => [{ id: 1, user: { login: 'github-actions[bot]' },
+      state: 'CHANGES_REQUESTED', body: '<!-- pr-feedback-formal-review -->' }];
+    fixture.github.rest.pulls.createReview = async () => { writes++; };
+    fixture.github.rest.pulls.dismissReview = async () => { writes++; };
+    fixture.github.rest.actions.listWorkflowRuns = async () => [{ id: 21, head_sha: sha, head_branch: pr.head.ref,
+      head_repository: pr.head.repo, display_title: `CI PR#9 BASE:${pr.base.sha} REF:main`,
+      pull_requests: [{ number: 9, base: { ref: 'main', sha: pr.base.sha } }],
+      status: mode === 'pending-ci' ? 'in_progress' : 'completed', conclusion: 'failure' }];
+    fixture.github.rest.actions.listJobsForWorkflowRun = async () => jobs();
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha,
+      raw: mode === 'malformed' ? '{' : JSON.stringify(report()), maintainer: 'mariomeyer',
+      base: { sha: pr.base.sha, ref: 'main' } });
+    assert.equal(writes, 0, mode);
+  }
+});
+
+test('superseded runs neither create nor dismiss formal reviews', async () => {
+  for (const blocking of [false, true]) {
+    const fixture = apiFixture({ comments: [{ id: 1, user: { login: 'github-actions[bot]' },
+      body: '<!-- pr-review -->\n<!-- feedback-run: 200 -->\nNewer review' }] });
+    let writes = 0;
+    fixture.github.rest.pulls.listReviews = async () => [];
+    fixture.github.rest.pulls.createReview = async () => { writes++; };
+    fixture.github.rest.pulls.dismissReview = async () => { writes++; };
+    fixture.github.rest.actions.listWorkflowRuns = async () => [{ id: 21, head_sha: sha, head_branch: pr.head.ref,
+      head_repository: pr.head.repo, display_title: `CI PR#9 BASE:${pr.base.sha} REF:main`,
+      pull_requests: [{ number: 9, base: { ref: 'main', sha: pr.base.sha } }], status: 'completed', conclusion: 'success' }];
+    fixture.github.rest.actions.listJobsForWorkflowRun = async () => jobs();
+    const findings = blocking ? [{ priority: 'P2', title: 'Fix paging', body: 'Read all pages.', path: 'src/client.py', line: 1 }] : [];
+    await feedback.publish({ ...fixture, core: { warning() {} } }, { number: 9, sha,
+      raw: JSON.stringify(report({ findings })), maintainer: 'mariomeyer', base: { sha: pr.base.sha, ref: 'main' } });
+    assert.equal(writes, 0);
+    assert.match(fixture.store.comments[0].body, /Newer review/);
+  }
+});

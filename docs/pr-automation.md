@@ -75,7 +75,7 @@ snapshot require fresh checks before a merge recommendation can be given.
 
 Optional hard enforcement: use a GitHub ruleset to require the four CI matrix jobs
 and maintainer approval. Automated findings remain advisory; the workflow never
-merges, changes contributor branches, or submits approval/request-changes reviews.
+merges, changes contributor branches, or submits approval reviews. Validated blocking code findings submit a formal request-changes review. CI failures alone remain in the feedback comment.
 
 ## AWS deployment
 
@@ -187,3 +187,11 @@ and write**, and save it as the Actions repository secret `REPOSITORY_ADMIN_TOKE
 The default `GITHUB_TOKEN` cannot update repository settings. After setup, run
 Actions → Update repository description → Run workflow on `main` to initialize it.
 A missing or unauthorized token fails the workflow.
+
+Formal requests use the GitHub Actions bot and require pull request write permission.
+On a validated clean revision with passing CI, the publisher dismisses its own marked
+requests; it never dismisses human reviews. GitHub can reject submission or dismissal
+(for example, self-review restrictions or repository policy). The comment reports failures
+and requires a maintainer to handle any obsolete request manually. Drafts defer formal
+reviews. A revision can arrive during an API call, so verify the review's commit and base
+before acting on it.

@@ -9,7 +9,7 @@ still identify the dependencies used; this is not a mechanism for hiding provena
 The review comment opens with one of three recommendations:
 
 - **Merge recommended:** no blocking findings, sufficient review evidence, and all
-  three required CI jobs passed for the exact reviewed revision.
+  four required CI jobs passed for the exact reviewed revision.
 - **Changes requested:** blocking code findings or CI failures need a new revision.
 - **Manual review required:** the assessment or current CI could not be verified,
   CI is still running, or significant correctness questions remain unresolved.
@@ -73,7 +73,7 @@ snapshot require fresh checks before a merge recommendation can be given.
 6. Push an update to an open test PR. Verify both comments appear, make a revision
    that fixes a finding, and verify the comments update instead of multiplying.
 
-Optional hard enforcement: use a GitHub ruleset to require the three CI matrix jobs
+Optional hard enforcement: use a GitHub ruleset to require the four CI matrix jobs
 and maintainer approval. Automated findings remain advisory; the workflow never
 merges, changes contributor branches, or submits approval/request-changes reviews.
 
@@ -117,7 +117,7 @@ Billing and can take time to appear; project separation is not a spending cap.
 | `PR Feedback / Publish review` | Validated JSON report plus current CI status | Read content/actions; write PR comments; no provider secret |
 
 CI runs once per pull-request event, not on branch pushes separately. A push to an
-open PR triggers its `synchronize` event and runs the three Python versions once.
+open PR triggers its `synchronize` event and runs the four Python versions once.
 Manual CI dispatch remains available for branches without an open PR.
 
 Feedback is triggered by a completed **CI** run for a pull request. The workflow

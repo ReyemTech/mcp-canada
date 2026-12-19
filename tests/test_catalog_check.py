@@ -24,6 +24,10 @@ def test_catalog_check_detects_readme_and_website_drift(tmp_path, monkeypatch):
     assert module.check_mode(infos) == 0
     readme.write_text(readme.read_text(encoding="utf-8").replace("| Federal | 11 |", "| Federal | 10 |", 1), encoding="utf-8")
     assert module.check_mode(infos) == 1
+    readme.write_text(original_readme.replace("| — | 3 |", "| — | 5 |", 1), encoding="utf-8")
+    assert module.check_mode(infos) == 1
+    readme.write_text(original_readme.replace("| **Total** | | **295**", "| **Total** | | **297**", 1), encoding="utf-8")
+    assert module.check_mode(infos) == 1
     readme.write_text(original_readme, encoding="utf-8")
     site.write_text("[]\n", encoding="utf-8")
     assert module.check_mode(infos) == 1

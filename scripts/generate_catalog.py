@@ -496,13 +496,11 @@ def check_mode(module_infos: list[ModuleInfo]) -> int:
         issues.append(f"README.md total must report {total} tools.")
 
     for module in module_infos:
-        if module.module_name == "meta":
-            continue  # README includes two runtime-generated discovery tools.
         slug = module.module_name.replace("_", "-")
         row = next((line for line in readme_content.splitlines()
                     if f"docs/modules/{slug}.md" in line
                     or f"`{module.module_name}/`" in line), "")
-        if not re.search(rf"\| (?:Federal|Provincial|Municipal|Local) \| {len(module.tools)} \|", row):
+        if not re.search(rf"\| (?:Federal|Provincial|Municipal|Local|—) \| {len(module.tools)} \|", row):
             issues.append(f"README.md module count is missing or stale: {module.module_name}.")
 
     site_catalog = REPO_ROOT / "site/src/data/tool-catalog.json"

@@ -117,11 +117,13 @@ Agents see **5 always-visible tools**:
 
 ## Modules
 
+Counts include source-defined tools; runtime discovery also exposes `discover_tools` and `call_tool`.
+
 All tools accept `lang: "en" | "fr"` for bilingual support. Responses include a `_meta` envelope with source attribution and cache status. Browse the complete, searchable **[tool reference](https://reyemtech.github.io/mcp-canada/tools/)** for current tool parameters and source APIs.
 
 | Module | Level | Tools | Prompts | Resources | Description |
 |--------|-------|------:|--------:|----------:|-------------|
-| [Meta / Discovery](docs/modules/meta.md) | — | 5 | — | — | Always-visible orchestration tools (`discover_tools`, `call_tool`, `list_modules`, `plan_query`, `execute_batch`) |
+| [Meta / Discovery](docs/modules/meta.md) | — | 3 | — | — | Always-visible orchestration tools (`discover_tools`, `call_tool`, `list_modules`, `plan_query`, `execute_batch`) |
 | [Bank of Canada](docs/modules/bank-of-canada.md) | Federal | 8 | 5 | 7 | Exchange rates, interest rates, commodity prices, inflation — [Valet API](https://www.bankofcanada.ca/valet/) |
 | [CKAN Open Data](docs/modules/ckan.md) | Federal | 7 | 5 | 7 | 80,000+ federal datasets — [open.canada.ca](https://open.canada.ca/data/en/api/3/) |
 | [Drug Database](docs/modules/drug-database.md) | Federal | 8 | 5 | 7 | Drug products, ingredients, schedules — [Health Canada DPD](https://health-products.canada.ca/api/drug/) |

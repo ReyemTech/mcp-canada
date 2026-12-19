@@ -9,16 +9,23 @@ permissions:
 
 jobs:
   request-review:
-    if: ${{ github.event.pull_request.user.login != 'mariomeyer' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Request review
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        env:
+          REVIEW_MAINTAINER: ${{ vars.PR_REVIEW_MAINTAINER }}
         with:
           script: |
+            const maintainer = process.env.REVIEW_MAINTAINER?.trim();
+            if (!maintainer) {
+              core.setFailed('Set the PR_REVIEW_MAINTAINER repository variable.');
+              return;
+            }
+            if (context.payload.pull_request.user.login.toLowerCase() === maintainer.toLowerCase()) return;
             await github.rest.pulls.requestReviewers({
               ...context.repo,
               pull_number: context.issue.number,
-              reviewers: ['mariomeyer'],
+              reviewers: [maintainer],
             });

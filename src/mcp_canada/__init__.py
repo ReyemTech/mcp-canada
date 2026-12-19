@@ -1,3 +1,3 @@
 """mcp-canada: MCP server for Canadian federal government data."""
 
-__version__ = "0.13.2"
+__version__ = "0.14.0"

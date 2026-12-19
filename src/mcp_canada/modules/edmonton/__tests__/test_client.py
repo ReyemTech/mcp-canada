@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 
-from mcp_canada.shared.errors import InvalidInput
+from mcp_canada.shared.errors import InvalidInput, NotFound, UpstreamData
 
 from .conftest import SAMPLE_CATALOG_RESPONSE
 
@@ -344,3 +345,80 @@ class TestFetchCategories:
 
             call_kwargs = mock_socrata.search_catalog.call_args[1]
             assert "categories" not in call_kwargs
+
+
+class TestClassifiedErrors:
+    """Reject malformed upstream payloads and distinguish missing records."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            {},
+            {"results": []},
+            {"resultSetSize": 0},
+            {"results": {}, "resultSetSize": 0},
+            {"results": [None], "resultSetSize": 1},
+            {"results": [], "resultSetSize": "0"},
+            {"results": [], "resultSetSize": True},
+            {"results": [], "resultSetSize": -1},
+            [],
+        ],
+    )
+    async def test_malformed_search_payload(self, raw: object) -> None:
+        from mcp_canada.modules.edmonton import client
+
+        with patch.object(client.socrata, "search_catalog", AsyncMock(return_value=raw)):
+            with pytest.raises(UpstreamData):
+                await client.fetch_search_datasets()
+
+    @pytest.mark.asyncio
+    async def test_valid_empty_search(self) -> None:
+        from mcp_canada.modules.edmonton import client
+
+        raw = {"results": [], "resultSetSize": 0}
+        with patch.object(client.socrata, "search_catalog", AsyncMock(return_value=raw)):
+            data, _ = await client.fetch_search_datasets()
+        assert data == {"results": [], "total": 0}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("operation", ["fetch_categories", "fetch_organizations"])
+    async def test_malformed_second_page(self, operation: str) -> None:
+        from mcp_canada.modules.edmonton import client
+
+        pages = [SAMPLE_CATALOG_RESPONSE, {"resultSetSize": 5000}]
+        with patch.object(client.socrata, "search_catalog", AsyncMock(side_effect=pages)):
+            with pytest.raises(UpstreamData):
+                await getattr(client, operation)()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("operation", ["fetch_dataset_details", "fetch_query_dataset"])
+    async def test_invalid_id_before_request(self, operation: str) -> None:
+        from mcp_canada.modules.edmonton import client
+
+        with patch.object(client, "socrata") as mock_socrata:
+            with pytest.raises(InvalidInput):
+                await getattr(client, operation)("../invalid")
+            mock_socrata.get_dataset_metadata.assert_not_called()
+            mock_socrata.query_dataset.assert_not_called()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("operation", "upstream"),
+        [
+            ("fetch_dataset_details", "get_dataset_metadata"),
+            ("fetch_query_dataset", "query_dataset"),
+        ],
+    )
+    @pytest.mark.parametrize(("status", "error"), [(404, NotFound), (500, httpx.HTTPStatusError)])
+    async def test_record_http_status(
+        self, operation: str, upstream: str, status: int, error: type[Exception]
+    ) -> None:
+        from mcp_canada.modules.edmonton import client
+
+        request = httpx.Request("GET", "https://example.com")
+        response = httpx.Response(status, request=request)
+        failure = httpx.HTTPStatusError("failed", request=request, response=response)
+        with patch.object(client.socrata, upstream, AsyncMock(side_effect=failure)):
+            with pytest.raises(error):
+                await getattr(client, operation)("abcd-1234")

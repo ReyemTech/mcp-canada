@@ -9,12 +9,15 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections import Counter
 from typing import Any
 
+import httpx
+
 from mcp_canada.shared import socrata
 from mcp_canada.shared.cache import cached_fetch
-from mcp_canada.shared.errors import InvalidInput
+from mcp_canada.shared.errors import InvalidInput, NotFound, UpstreamData
 from mcp_canada.shared.rate_limiter import get_limiter
 
 from .constants import (
@@ -53,6 +56,25 @@ def _check_paging(limit: int, offset: int, max_limit: int | None = None) -> None
         raise InvalidInput(f"limit must be at least 1{upper}; got {limit}.")
     if offset < 0:
         raise InvalidInput(f"offset must be 0 or more; got {offset}.")
+
+
+def _catalog_page(raw: dict[str, Any]) -> tuple[list[dict[str, Any]], int]:
+    """Validate the catalog response before using its results and total."""
+    if not isinstance(raw, dict):
+        raise UpstreamData("Socrata catalog response must be an object.")
+    page = raw.get("results")
+    total = raw.get("resultSetSize")
+    if not isinstance(page, list) or not all(isinstance(row, dict) for row in page):
+        raise UpstreamData("Socrata catalog response has invalid or missing results.")
+    if not isinstance(total, int) or isinstance(total, bool) or total < 0:
+        raise UpstreamData("Socrata catalog response has invalid or missing resultSetSize.")
+    return page, total
+
+
+def _check_dataset_id(dataset_id: str) -> None:
+    """Validate the identifier before building a resource URL."""
+    if not re.fullmatch(r"[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}", dataset_id):
+        raise InvalidInput(f"Expected a 4x4 Socrata dataset ID; got {dataset_id!r}.")
 
 
 def _is_geometry(value: Any) -> bool:
@@ -104,8 +126,7 @@ async def _fetch_full_catalog() -> tuple[list[dict[str, Any]], int]:
             only="datasets",
             app_token=APP_TOKEN,
         )
-        page = raw.get("results", [])
-        catalog_total = int(raw.get("resultSetSize", 0))
+        page, catalog_total = _catalog_page(raw)
         results.extend(page)
         if not page or len(results) >= catalog_total:
             return results, catalog_total
@@ -139,8 +160,9 @@ async def fetch_search_datasets(
             only="datasets",
             app_token=APP_TOKEN,
         )
-        results = [socrata.shape_catalog_result(r) for r in raw.get("results", [])]
-        return {"results": results, "total": raw.get("resultSetSize", 0)}
+        page, total = _catalog_page(raw)
+        results = [socrata.shape_catalog_result(r) for r in page]
+        return {"results": results, "total": total}
 
     return await cached_fetch(cache_key, CACHE_TTL_SEARCH, fetcher)
 
@@ -152,15 +174,21 @@ async def fetch_dataset_details(
 
     Returns {"details": flat_metadata_dict}.
     """
+    _check_dataset_id(dataset_id)
     cache_key = f"{CACHE_KEY_PREFIX}metadata:{dataset_id}"
 
     async def fetcher() -> dict[str, Any]:
         await _limiter.acquire()
-        flat = await socrata.get_dataset_metadata(
-            BASE_DOMAIN,
-            dataset_id,
-            app_token=APP_TOKEN,
-        )
+        try:
+            flat = await socrata.get_dataset_metadata(
+                BASE_DOMAIN,
+                dataset_id,
+                app_token=APP_TOKEN,
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                raise NotFound(f"Dataset not found: {dataset_id}") from exc
+            raise
         return {"details": flat}
 
     return await cached_fetch(cache_key, CACHE_TTL_META, fetcher)
@@ -184,6 +212,7 @@ async def fetch_query_dataset(
     With include_geometry=True, rows come back as Socrata returns them.
     Raises InvalidInput unless limit >= 1 and offset >= 0.
     """
+    _check_dataset_id(dataset_id)
     _check_paging(limit, offset)
     cache_key = (
         f"{CACHE_KEY_PREFIX}query:{dataset_id}:{where}:{select}:"
@@ -192,18 +221,23 @@ async def fetch_query_dataset(
 
     async def fetcher() -> dict[str, Any]:
         await _limiter.acquire()
-        rows = await socrata.query_dataset(
-            BASE_DOMAIN,
-            dataset_id,
-            where=where,
-            select=select,
-            order=order,
-            limit=limit,
-            offset=offset,
-            q=q,
-            group=group,
-            app_token=APP_TOKEN,
-        )
+        try:
+            rows = await socrata.query_dataset(
+                BASE_DOMAIN,
+                dataset_id,
+                where=where,
+                select=select,
+                order=order,
+                limit=limit,
+                offset=offset,
+                q=q,
+                group=group,
+                app_token=APP_TOKEN,
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                raise NotFound(f"Dataset not found: {dataset_id}") from exc
+            raise
         if not include_geometry:
             rows = [{k: v for k, v in row.items() if not _is_geometry(v)} for row in rows]
         return {"rows": rows, "count": len(rows), "truncated": len(rows) >= limit}

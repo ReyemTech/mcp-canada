@@ -2,6 +2,19 @@
 
 <!-- CHANGELOG -->
 
+## v0.13.2 (2026-12-19)
+
+### Bug Fixes
+
+- Pin UTF-8 encoding in AST-scanning test helpers
+  ([`bdcab17`](https://github.com/ReyemTech/mcp-canada/commit/bdcab17f8d23f3e8bd644c808aabe6d29357699e))
+
+### Chores
+
+- Sync uv.lock after release
+  ([`c833eb9`](https://github.com/ReyemTech/mcp-canada/commit/c833eb94f1d6f96ca21e568d94c7353d090ac717))
+
+
 ## v0.13.1 (2026-12-08)
 
 ### Bug Fixes

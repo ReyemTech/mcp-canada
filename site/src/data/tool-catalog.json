@@ -3709,6 +3709,161 @@
     ]
   },
   {
+    "module_name": "calgary",
+    "display_name": "calgary",
+    "description": "City of Calgary open data via data.calgary.ca \u2014 a Socrata (SODA API) portal, NOT CKAN. 5 catalog discovery tools: search datasets by keyword, fetch dataset schema/metadata, run SoQL queries against any dataset, list publishing organizations, and list domain categories. Keyless SODA reads; 418 datasets live-verified 2026-09-04.",
+    "tools": [
+      {
+        "name": "calgary_search_datasets",
+        "description": "Search the City of Calgary open data catalogue on data.calgary.ca (Socrata).",
+        "use_for": "searching Calgary's open data portal; discovering datasets by keyword; browsing the Calgary Socrata catalogue; finding municipal government data; paginating through dataset results.",
+        "keywords": "calgary open data catalogue search datasets socrata soda portal browse discover inventory find municipal government data alberta city",
+        "params": [
+          {
+            "name": "query",
+            "annotation": "str",
+            "default": "''",
+            "description": ""
+          },
+          {
+            "name": "limit",
+            "annotation": "int",
+            "default": "10",
+            "description": ""
+          },
+          {
+            "name": "offset",
+            "annotation": "int",
+            "default": "0",
+            "description": ""
+          },
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "calgary_get_dataset_details",
+        "description": "Get schema and metadata for a specific Calgary dataset by its 4x4 dataset ID.",
+        "use_for": "inspecting a Calgary dataset schema; finding column names and types; getting attribution, license, and publication date for a specific dataset.",
+        "keywords": "calgary dataset details schema columns metadata views attribution license socrata dataset info fields inspect alberta city",
+        "params": [
+          {
+            "name": "dataset_id",
+            "annotation": "str",
+            "default": null,
+            "description": ""
+          },
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "calgary_query_dataset",
+        "description": "Run a SoQL query against any Calgary Socrata dataset via /resource/{id}.json.",
+        "use_for": "querying any Calgary dataset with filters; running SoQL against Calgary open data; getting specific rows from a municipal dataset; aggregating Calgary data by field.",
+        "keywords": "calgary query dataset soql where select order limit offset filter socrata resource sql data rows fetch alberta city",
+        "params": [
+          {
+            "name": "dataset_id",
+            "annotation": "str",
+            "default": null,
+            "description": ""
+          },
+          {
+            "name": "where",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "select",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "order",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "limit",
+            "annotation": "int",
+            "default": "1000",
+            "description": ""
+          },
+          {
+            "name": "offset",
+            "annotation": "int",
+            "default": "0",
+            "description": ""
+          },
+          {
+            "name": "q",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "group",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "include_geometry",
+            "annotation": "bool",
+            "default": "False",
+            "description": ""
+          },
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "calgary_list_organizations",
+        "description": "List City of Calgary departments and publishers on data.calgary.ca.",
+        "use_for": "discovering which Calgary departments publish open data; finding organization names for Calgary's Socrata portal; browsing data publishers by dataset count.",
+        "keywords": "calgary organizations publishers departments attributions municipal agencies data owners socrata portal list browse alberta city",
+        "params": [
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "calgary_list_categories",
+        "description": "List Calgary data categories from the data.calgary.ca Socrata catalogue.",
+        "use_for": "discovering all topic categories in Calgary's open data portal; finding categories like Transportation/Transit, Environment, Business and Economic Activity; browsing Calgary dataset subjects.",
+        "keywords": "calgary categories topics domains classification transportation environment business government socrata catalogue browse subjects alberta city",
+        "params": [
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
     "module_name": "datastore",
     "display_name": "datastore",
     "description": "Local SQLite datastore tools: create tables, insert data, run SQL queries, list tables, inspect schemas, and drop tables. Persists data across server restarts at ~/.mcp-canada/datastore.db.",
@@ -3837,6 +3992,161 @@
             "default": null,
             "description": ""
           },
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "module_name": "edmonton",
+    "display_name": "edmonton",
+    "description": "City of Edmonton open data via data.edmonton.ca \u2014 a Socrata (SODA API) portal, NOT CKAN. 5 catalog discovery tools: search datasets by keyword, fetch dataset schema/metadata, run SoQL queries against any dataset, list publishing organizations, and list domain categories. Keyless SODA reads; 1421 datasets live-verified 2026-09-04.",
+    "tools": [
+      {
+        "name": "edmonton_search_datasets",
+        "description": "Search the City of Edmonton open data catalogue on data.edmonton.ca (Socrata).",
+        "use_for": "searching Edmonton's open data portal; discovering datasets by keyword; browsing the Edmonton Socrata catalogue; finding municipal government data; paginating through dataset results.",
+        "keywords": "edmonton open data catalogue search datasets socrata soda portal browse discover inventory find municipal government data alberta city",
+        "params": [
+          {
+            "name": "query",
+            "annotation": "str",
+            "default": "''",
+            "description": ""
+          },
+          {
+            "name": "limit",
+            "annotation": "int",
+            "default": "10",
+            "description": ""
+          },
+          {
+            "name": "offset",
+            "annotation": "int",
+            "default": "0",
+            "description": ""
+          },
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "edmonton_get_dataset_details",
+        "description": "Get schema and metadata for a specific Edmonton dataset by its 4x4 dataset ID.",
+        "use_for": "inspecting an Edmonton dataset schema; finding column names and types; getting attribution, license, and publication date for a specific dataset.",
+        "keywords": "edmonton dataset details schema columns metadata views attribution license socrata dataset info fields inspect alberta city",
+        "params": [
+          {
+            "name": "dataset_id",
+            "annotation": "str",
+            "default": null,
+            "description": ""
+          },
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "edmonton_query_dataset",
+        "description": "Run a SoQL query against any Edmonton Socrata dataset via /resource/{id}.json.",
+        "use_for": "querying any Edmonton dataset with filters; running SoQL against Edmonton open data; getting specific rows from a municipal dataset; aggregating Edmonton data by field.",
+        "keywords": "edmonton query dataset soql where select order limit offset filter socrata resource sql data rows fetch alberta city",
+        "params": [
+          {
+            "name": "dataset_id",
+            "annotation": "str",
+            "default": null,
+            "description": ""
+          },
+          {
+            "name": "where",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "select",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "order",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "limit",
+            "annotation": "int",
+            "default": "1000",
+            "description": ""
+          },
+          {
+            "name": "offset",
+            "annotation": "int",
+            "default": "0",
+            "description": ""
+          },
+          {
+            "name": "q",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "group",
+            "annotation": "str | None",
+            "default": "None",
+            "description": ""
+          },
+          {
+            "name": "include_geometry",
+            "annotation": "bool",
+            "default": "False",
+            "description": ""
+          },
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "edmonton_list_organizations",
+        "description": "List City of Edmonton departments and publishers on data.edmonton.ca.",
+        "use_for": "discovering which Edmonton departments publish open data; finding organization names for Edmonton's Socrata portal; browsing data publishers by dataset count.",
+        "keywords": "edmonton organizations publishers departments attributions municipal agencies data owners socrata portal list browse alberta city",
+        "params": [
+          {
+            "name": "lang",
+            "annotation": "Literal['en', 'fr']",
+            "default": "'en'",
+            "description": ""
+          }
+        ]
+      },
+      {
+        "name": "edmonton_list_categories",
+        "description": "List Edmonton data categories from the data.edmonton.ca Socrata catalogue.",
+        "use_for": "discovering all topic categories in Edmonton's open data portal; finding categories like Urban Planning & Economy, City Administration, Transportation; browsing Edmonton dataset subjects.",
+        "keywords": "edmonton categories topics domains classification urban planning transportation administration government socrata catalogue browse subjects alberta city",
+        "params": [
           {
             "name": "lang",
             "annotation": "Literal['en', 'fr']",

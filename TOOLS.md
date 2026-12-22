@@ -4,7 +4,7 @@ Auto-generated from source. Do not edit manually.
 Run `uv run python scripts/generate_catalog.py` to regenerate.
 Browse the [documentation site](https://reyemtech.github.io/mcp-canada/tools/) for searchable navigation.
 
-**295 tools** across 21 modules.
+**305 tools** across 23 modules.
 
 ## Module: Meta / Discovery (3 tools)
 
@@ -1377,6 +1377,63 @@ Query BC climate observation stations from the BCGW WFS.
 | `include_geometry` | `bool` | `False` | — |
 | `lang` | `Literal['en', 'fr']` | `'en'` | — |
 
+## Module: calgary (5 tools)
+
+City of Calgary open data via data.calgary.ca — a Socrata (SODA API) portal, NOT CKAN. 5 catalog discovery tools: search datasets by keyword, fetch dataset schema/metadata, run SoQL queries against any dataset, list publishing organizations, and list domain categories. Keyless SODA reads; 418 datasets live-verified 2026-09-04.
+
+### `calgary_search_datasets`
+
+Search the City of Calgary open data catalogue on data.calgary.ca (Socrata).
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `query` | `str` | `''` | — |
+| `limit` | `int` | `10` | — |
+| `offset` | `int` | `0` | — |
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `calgary_get_dataset_details`
+
+Get schema and metadata for a specific Calgary dataset by its 4x4 dataset ID.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `dataset_id` | `str` | — | — |
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `calgary_query_dataset`
+
+Run a SoQL query against any Calgary Socrata dataset via /resource/{id}.json.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `dataset_id` | `str` | — | — |
+| `where` | `str | None` | `None` | — |
+| `select` | `str | None` | `None` | — |
+| `order` | `str | None` | `None` | — |
+| `limit` | `int` | `1000` | — |
+| `offset` | `int` | `0` | — |
+| `q` | `str | None` | `None` | — |
+| `group` | `str | None` | `None` | — |
+| `include_geometry` | `bool` | `False` | — |
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `calgary_list_organizations`
+
+List City of Calgary departments and publishers on data.calgary.ca.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `calgary_list_categories`
+
+List Calgary data categories from the data.calgary.ca Socrata catalogue.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
 ## Module: datastore (6 tools)
 
 Local SQLite datastore tools: create tables, insert data, run SQL queries, list tables, inspect schemas, and drop tables. Persists data across server restarts at ~/.mcp-canada/datastore.db.
@@ -1435,6 +1492,63 @@ Drop (delete) a table from the local SQLite datastore.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `table_name` | `str` | — | — |
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+## Module: edmonton (5 tools)
+
+City of Edmonton open data via data.edmonton.ca — a Socrata (SODA API) portal, NOT CKAN. 5 catalog discovery tools: search datasets by keyword, fetch dataset schema/metadata, run SoQL queries against any dataset, list publishing organizations, and list domain categories. Keyless SODA reads; 1421 datasets live-verified 2026-09-04.
+
+### `edmonton_search_datasets`
+
+Search the City of Edmonton open data catalogue on data.edmonton.ca (Socrata).
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `query` | `str` | `''` | — |
+| `limit` | `int` | `10` | — |
+| `offset` | `int` | `0` | — |
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `edmonton_get_dataset_details`
+
+Get schema and metadata for a specific Edmonton dataset by its 4x4 dataset ID.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `dataset_id` | `str` | — | — |
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `edmonton_query_dataset`
+
+Run a SoQL query against any Edmonton Socrata dataset via /resource/{id}.json.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `dataset_id` | `str` | — | — |
+| `where` | `str | None` | `None` | — |
+| `select` | `str | None` | `None` | — |
+| `order` | `str | None` | `None` | — |
+| `limit` | `int` | `1000` | — |
+| `offset` | `int` | `0` | — |
+| `q` | `str | None` | `None` | — |
+| `group` | `str | None` | `None` | — |
+| `include_geometry` | `bool` | `False` | — |
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `edmonton_list_organizations`
+
+List City of Edmonton departments and publishers on data.edmonton.ca.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `lang` | `Literal['en', 'fr']` | `'en'` | — |
+
+### `edmonton_list_categories`
+
+List Edmonton data categories from the data.edmonton.ca Socrata catalogue.
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
 | `lang` | `Literal['en', 'fr']` | `'en'` | — |
 
 ## Module: ircc (11 tools)

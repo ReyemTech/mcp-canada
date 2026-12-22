@@ -76,7 +76,7 @@ async def test_complete_authored_catalog_and_registered_policies_match():
     async with Client(app) as client:
         tools = await client.list_tools()
     names = {t.name for t in tools}
-    assert len(names) == len(tools) == 295
+    assert len(names) == len(tools) == 305
     assert "example_echo" not in names
     assert names | {"discover_tools", "call_tool"} == set(TOOL_ANNOTATION_POLICIES)
     for tool in tools:
@@ -92,7 +92,7 @@ async def test_every_hidden_tool_is_annotated_in_protocol_discovery_results():
     hidden_names = set(TOOL_ANNOTATION_POLICIES) - {
         "list_modules", "plan_query", "execute_batch", "discover_tools", "call_tool"
     }
-    assert len(hidden_names) == 292
+    assert len(hidden_names) == 302
     seen = set()
     async with Client(app) as client:
         for name in sorted(hidden_names):

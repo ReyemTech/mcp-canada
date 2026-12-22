@@ -1,0 +1,36 @@
+name: Update repository description
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/mcp_canada/modules/**'
+      - 'src/mcp_canada/meta/**'
+      - 'src/mcp_canada/server.py'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.github/scripts/update-description.py'
+      - '.github/workflows/update-description.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-repository-description
+  cancel-in-progress: true
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      # Add repository secret REPOSITORY_ADMIN_TOKEN: a fine-grained PAT limited
+      # to this repository with Administration: read and write. GITHUB_TOKEN
+      # cannot modify repository settings. The token owner needs admin access.
+      - run: uv run python .github/scripts/update-description.py
+        env:
+          REPOSITORY_ADMIN_TOKEN: ${{ secrets.REPOSITORY_ADMIN_TOKEN }}

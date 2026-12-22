@@ -20,7 +20,7 @@ function isCurrent(pr, sha, repository, allowDraft = false, base) {
     && (!base || (pr.base.sha === base.sha && pr.base.ref === base.ref));
 }
 
-const REQUIRED_JOBS = ['3.12', '3.13', '3.14'].map(version => `Test (Python ${version})`);
+const REQUIRED_JOBS = ['3.12', '3.13', '3.14', '3.15'].map(version => `Test (Python ${version})`);
 
 function ciStatus(run, jobs, sha) {
   if (!run || run.head_sha !== sha) return { state: 'unavailable' };
@@ -137,7 +137,7 @@ function renderReview(report, repository, sha, files, ci = { state: 'unavailable
   if (ready && validLogin(routing.maintainer)) lines.push('', `@${routing.maintainer} merge recommended — please review and decide whether to merge.`);
   if (routing.base) lines.push('', baseMarker(routing.base), `Reviewed against: \`${text(routing.base.ref)}@${routing.base.sha.slice(0, 7)}\`. Recommendation applies to this head/base pair.`);
   lines.push('', text(report.summary));
-  const ciLabels = { passed: 'All three CI jobs passed for this revision.', failed: 'CI failed or required jobs did not pass.',
+  const ciLabels = { passed: 'All four CI jobs passed for this revision.', failed: 'CI failed or required jobs did not pass.',
     pending: 'CI is still running for this revision.', unavailable: 'Passing CI could not be verified for this revision.' };
   lines.push('', `**CI:** ${ciLabels[ci.state] || ciLabels.unavailable}${ci.url ? ` [View CI](${ci.url})` : ''}`);
   if (ready) lines.push('', 'No blocking findings. Merge recommended; optional suggestions can follow separately.');
@@ -310,6 +310,7 @@ async function publish({ github, context, core }, { number, sha, raw, reason, ma
   let body = renderUnavailable(reason || 'failed', sha, url);
   let decision;
   let renderDraft;
+  let hasFindings = false;
   if (raw && !reason) {
     try {
       const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number, per_page: 100 });
@@ -328,6 +329,7 @@ async function publish({ github, context, core }, { number, sha, raw, reason, ma
       body = rendered;
       renderDraft = () => render(true);
       decision = reviewDecision(report, ci, pr.draft);
+      hasFindings = report.findings.length > 0;
       if (decision === 'ready' && !validLogin(maintainer)) {
         body = renderUnavailable('not_configured', sha, url);
         decision = undefined;
@@ -339,6 +341,39 @@ async function publish({ github, context, core }, { number, sha, raw, reason, ma
   // Discard results if a new commit arrived while rendering.
   const current = (await github.rest.pulls.get({ ...context.repo, pull_number: pr.number })).data;
   if (!isCurrent(current, sha, repository, context.eventName === 'workflow_dispatch', base)) return;
+  // The comment lock also protects review creation and dismissal from older runs.
+  const existingReviewComment = await findBotComment(github, context.repo, pr.number, '<!-- pr-review -->');
+  if (superseded(existingReviewComment, context.runId)) return;
+  if (base && !current.draft && (hasFindings || decision === 'ready')) {
+    const marker = '<!-- pr-feedback-formal-review -->';
+    try {
+      const reviews = await github.paginate(github.rest.pulls.listReviews,
+        { ...context.repo, pull_number: pr.number, per_page: 100 });
+      const ours = reviews.filter(review => review.user?.login === 'github-actions[bot]'
+        && review.body?.includes(marker) && review.state === 'CHANGES_REQUESTED');
+      const latest = (await github.rest.pulls.get({ ...context.repo, pull_number: pr.number })).data;
+      if (!isCurrent(latest, sha, repository, context.eventName === 'workflow_dispatch', base) || latest.draft) return;
+      if (hasFindings && !ours.some(review => review.commit_id === sha && review.body.includes(baseMarker(base)))) {
+        await github.rest.pulls.createReview({ ...context.repo, pull_number: pr.number, commit_id: sha,
+          event: 'REQUEST_CHANGES', body: `${marker}\n${baseMarker(base)}\nBlocking findings are detailed in the PR Review comment.` });
+      } else if (!hasFindings && decision === 'ready') {
+        for (const review of ours) {
+          await github.rest.pulls.dismissReview({ ...context.repo, pull_number: pr.number, review_id: review.id,
+            message: 'The latest validated review has no blocking findings.' });
+        }
+      }
+    } catch (error) {
+      core.warning(`Formal review update failed: ${error.message}`);
+      body += '\n\n**Manual intervention required:** GitHub could not update the formal change request. Check permissions, self-review restrictions, and dismiss any obsolete request manually.';
+      if (decision === 'ready') {
+        body = body.replace('🟢 Merge recommended', '🟠 Manual review required')
+          .replace(/merge recommended/gi, 'manual review required');
+        decision = 'needs_human_review';
+      }
+    }
+    const afterReview = (await github.rest.pulls.get({ ...context.repo, pull_number: pr.number })).data;
+    if (!isCurrent(afterReview, sha, repository, context.eventName === 'workflow_dispatch', base)) return;
+  }
   if (current.draft && decision === 'ready') {
     body = renderDraft();
     decision = 'needs_human_review';

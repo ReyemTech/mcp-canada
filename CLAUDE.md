@@ -166,3 +166,5 @@ if live:
 
 ### Weather module exception:
 - `prompts.py` lives at the top-level `weather/` (not in sub-modules). FileSystemProvider scans recursively — one file covers all 8 sub-modules and avoids duplicates.
+
+Keep README tool counts and module documentation aligned with source changes. The website tool atlas is generated from source; regenerate it with `npm --prefix site run catalog` and run `uv run python scripts/generate_catalog.py --check`.

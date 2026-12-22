@@ -2,6 +2,40 @@
 
 <!-- CHANGELOG -->
 
+## v0.14.0 (2026-12-19)
+
+### Bug Fixes
+
+- Address review feedback
+  ([`0cea49f`](https://github.com/ReyemTech/mcp-canada/commit/0cea49f2cf05b35636d82373e77a9bc9b50532b9))
+
+- Submit formal requests for blocking review findings
+  ([`38c5972`](https://github.com/ReyemTech/mcp-canada/commit/38c597243d5c90a396cc45d0fef0e49428daf89f))
+
+### Chores
+
+- Sync uv.lock after release
+  ([`f4ef509`](https://github.com/ReyemTech/mcp-canada/commit/f4ef50912a3dd8194a2cfa7405c6c52ae2198fe8))
+
+### Features
+
+- Improve PR automation and Python 3.15 support
+  ([`16f12a9`](https://github.com/ReyemTech/mcp-canada/commit/16f12a9b8ad88d8f642aa130217d2dd5f27525b1))
+
+
+## v0.13.2 (2026-12-19)
+
+### Bug Fixes
+
+- Pin UTF-8 encoding in AST-scanning test helpers
+  ([`bdcab17`](https://github.com/ReyemTech/mcp-canada/commit/bdcab17f8d23f3e8bd644c808aabe6d29357699e))
+
+### Chores
+
+- Sync uv.lock after release
+  ([`c833eb9`](https://github.com/ReyemTech/mcp-canada/commit/c833eb94f1d6f96ca21e568d94c7353d090ac717))
+
+
 ## v0.13.1 (2026-12-08)
 
 ### Bug Fixes

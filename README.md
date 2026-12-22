@@ -18,7 +18,7 @@
 
 ---
 
-**305 tools, ~111 prompts, and ~143 resources** across **9 federal APIs + 9 provincial APIs + 4 municipal APIs + 1 local SQLite datastore** — exchange rates, parliamentary data, product recalls, drug information, 80K+ open datasets, food nutrition data, real-time weather, immigration statistics, Ontario provincial data, Toronto municipal data, York Region ArcGIS Hub data, British Columbia CKAN + WFS geospatial data, Quebec Données Québec CKAN + ArcGIS IQA data, Alberta open data + AER energy + WMBappServices wildfire + AHSGIS health + 511 Alberta transport, Manitoba geoportal (ArcGIS Hub) + 511 Manitoba transport, Saskatchewan geoportal (ArcGIS Hub) + WSA water infrastructure + SPSA fire bans, Nova Scotia Socrata SODA portal (data.novascotia.ca), New Brunswick federal-CKAN discovery + GeoNB bare ArcGIS Server geospatial data + gnb.socrata.com Socrata portal + key-gated 511 NB transport, Calgary + Edmonton Socrata SODA portals (data.calgary.ca / data.edmonton.ca — confirmed Socrata, not CKAN), and persistent local storage. All bilingual (English/French).
+**306 tools, ~111 prompts, and ~143 resources** across **9 federal APIs + 9 provincial APIs + 4 municipal APIs + 1 local SQLite datastore** — exchange rates, parliamentary data, product recalls, drug information, 80K+ open datasets, food nutrition data, real-time weather, immigration statistics, Ontario provincial data, Toronto municipal data, York Region ArcGIS Hub data, British Columbia CKAN + WFS geospatial data, Quebec Données Québec CKAN + ArcGIS IQA data, Alberta open data + AER energy + WMBappServices wildfire + AHSGIS health + 511 Alberta transport, Manitoba geoportal (ArcGIS Hub) + 511 Manitoba transport, Saskatchewan geoportal (ArcGIS Hub) + WSA water infrastructure + SPSA fire bans, Nova Scotia Socrata SODA portal (data.novascotia.ca), New Brunswick federal-CKAN discovery + GeoNB bare ArcGIS Server geospatial data + gnb.socrata.com Socrata portal + key-gated 511 NB transport, Calgary + Edmonton Socrata SODA portals (data.calgary.ca / data.edmonton.ca — confirmed Socrata, not CKAN), and persistent local storage. All bilingual (English/French).
 
 > **First ArcGIS Hub module** — shared infrastructure in `shared/arcgis_hub.py` is reusable for future Canadian municipal modules (BC, Calgary, Edmonton, and other cities publishing via ArcGIS Hub).
 > **First OGC WFS module** — BC introduces WFS 2.0 (OGC) support via `shared/ogc.py`, making WFS the third portal technology alongside CKAN and ArcGIS Hub. See `docs://bc/wfs-query-guide` for the CKAN→WFS two-step workflow.
@@ -91,7 +91,7 @@ See the **[documentation site](https://reyemtech.github.io/mcp-canada/examples/)
 
 ## How Discovery Works
 
-With 250 tools, listing all of them would consume half an agent's context window. Instead, **BM25 search** lets agents find exactly what they need:
+Listing all tools would consume half an agent's context window. Instead, **BM25 search** lets agents find exactly what they need:
 
 ```
 Agent: "What tools do you have for exchange rates?"
@@ -117,15 +117,17 @@ Agents see **5 always-visible tools**:
 
 ## Modules
 
+Counts include source-defined tools; runtime discovery also exposes `discover_tools` and `call_tool`.
+
 All tools accept `lang: "en" | "fr"` for bilingual support. Responses include a `_meta` envelope with source attribution and cache status. Browse the complete, searchable **[tool reference](https://reyemtech.github.io/mcp-canada/tools/)** for current tool parameters and source APIs.
 
 | Module | Level | Tools | Prompts | Resources | Description |
 |--------|-------|------:|--------:|----------:|-------------|
-| [Meta / Discovery](docs/modules/meta.md) | — | 5 | — | — | Always-visible orchestration tools (`discover_tools`, `call_tool`, `list_modules`, `plan_query`, `execute_batch`) |
+| [Meta / Discovery](docs/modules/meta.md) | — | 3 | — | — | Always-visible orchestration tools (`discover_tools`, `call_tool`, `list_modules`, `plan_query`, `execute_batch`) |
 | [Bank of Canada](docs/modules/bank-of-canada.md) | Federal | 8 | 5 | 7 | Exchange rates, interest rates, commodity prices, inflation — [Valet API](https://www.bankofcanada.ca/valet/) |
 | [CKAN Open Data](docs/modules/ckan.md) | Federal | 7 | 5 | 7 | 80,000+ federal datasets — [open.canada.ca](https://open.canada.ca/data/en/api/3/) |
 | [Drug Database](docs/modules/drug-database.md) | Federal | 8 | 5 | 7 | Drug products, ingredients, schedules — [Health Canada DPD](https://health-products.canada.ca/api/drug/) |
-| [IRCC Immigration](docs/modules/ircc.md) | Federal | 10 | 5 | 7 | PR, study/work permits, Express Entry, asylum — [IRCC Open Data](https://www.ircc.canada.ca/opendata-donneesouvertes/data/) |
+| [IRCC Immigration](docs/modules/ircc.md) | Federal | 11 | 5 | 7 | PR, study/work permits, Express Entry, asylum — [IRCC Open Data](https://www.ircc.canada.ca/opendata-donneesouvertes/data/) |
 | [Nutrient File](docs/modules/nutrient-file.md) | Federal | 8 | 5 | 7 | Food nutrition data — [Canadian Nutrient File](https://food-nutrition.canada.ca/api/canadian-nutrient-file/) |
 | [Open Parliament](docs/modules/open-parliament.md) | Federal | 10 | 5 | 7 | Bills, MPs, votes, ballots, Hansard debates — [Open Parliament API](https://api.openparliament.ca/) |
 | [Recalls & Safety](docs/modules/recalls.md) | Federal | 6 | 4 | 6 | Food, vehicle, and health product recalls — [Healthy Canadians](https://healthycanadians.gc.ca/recall-alert-rappel-avis/api/) |
@@ -140,11 +142,11 @@ All tools accept `lang: "en" | "fr"` for bilingual support. Responses include a 
 | [Ontario](docs/modules/ontario.md) | Provincial | 6 | 4 | 6 | 3,000+ provincial datasets — [Ontario Open Data](https://data.ontario.ca) |
 | [Quebec](docs/modules/quebec.md) | Provincial | 18 | 6 | 7 | Federated CKAN (139 orgs) — [Données Québec](https://www.donneesquebec.ca) |
 | [Toronto](docs/modules/toronto.md) | Municipal | 12 | 6 | 8 | TTC, neighbourhoods, 311, RentSafe — [Toronto Open Data](https://open.toronto.ca) |
-| [York Region](docs/modules/york-region.md) | Municipal | 27 | 5 | 8 | 4 ArcGIS Hub portals (York Region, Markham, Newmarket, Aurora) |
+| [York Region](docs/modules/york-region.md) | Municipal | 28 | 5 | 8 | 4 ArcGIS Hub portals (York Region, Markham, Newmarket, Aurora) |
 | Calgary (`calgary/`) | Municipal | 5 | 2 | 1 | Socrata SODA portal, not CKAN — [Open Calgary](https://data.calgary.ca) |
 | Edmonton (`edmonton/`) | Municipal | 5 | 2 | 1 | Socrata SODA portal, not CKAN — [Edmonton Open Data](https://data.edmonton.ca) |
 | [Local Datastore](docs/modules/datastore.md) | Local | 6 | 4 | 6 | SQLite persistence for cross-API SQL JOINs — `~/.mcp-canada/datastore.db` |
-| **Total** | | **305** | **~111** | **~143** | |
+| **Total** | | **306** | **~111** | **~143** | |
 
 ---
 
@@ -197,15 +199,16 @@ src/mcp_canada/
     ├── ckan/              # 7 tools — Open Data Portal
     ├── nutrient_file/     # 8 tools — Canadian Nutrient File
     ├── datastore/         # 6 tools — local SQLite persistence
-    ├── ircc/              # 10 tools — IRCC Immigration Open Data
+    ├── ircc/              # 11 tools — IRCC Immigration Open Data
     ├── ontario/           # 6 tools — Ontario Open Data Catalogue
     ├── toronto/           # 12 tools — City of Toronto Open Data Portal
-    ├── york_region/       # 27 tools — York Region ArcGIS Hub (4 portals)
+    ├── york_region/       # 28 tools — York Region ArcGIS Hub (4 portals)
     ├── british_columbia/  # 20 tools — BC Data Catalogue + WFS
     ├── manitoba/          # 20 tools — geoportal.gov.mb.ca ArcGIS Hub + 511 Manitoba
     ├── saskatchewan/      # 13 tools — geohub.saskatchewan.ca ArcGIS Hub + WSA water + SPSA fire bans
     ├── quebec/            # 18 tools — Données Québec CKAN
     ├── alberta/           # 24 tools — open.alberta.ca CKAN + AER + WMB + AHSGIS + 511
+    ├── new_brunswick/     # 22 tools — CKAN + GeoNB + Socrata + 511 NB
     ├── nova_scotia/       # 16 tools — data.novascotia.ca Socrata SODA
     ├── statcan/           # 15 tools — Statistics Canada WDS + SDMX
     └── weather/           # 34 tools — MSC GeoMet OGC API
